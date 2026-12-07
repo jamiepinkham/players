@@ -77,7 +77,7 @@ class OffseasonChecklistTest < ActiveSupport::TestCase
 
   test "GraphQL mutation enforces owner authorization" do
     mutation = <<~GRAPHQL
-      mutation Save($input: SaveOffseasonSubmissionInput!) {
+      mutation Save($input: SaveOffseasonSubmissionMutationInput!) {
         saveOffseasonSubmission(input: $input) { errors submission { version } }
       }
     GRAPHQL

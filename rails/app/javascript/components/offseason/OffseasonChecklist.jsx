@@ -14,7 +14,7 @@ const QUERY = `
   }
 `;
 const SAVE = `
-  mutation SaveOffseasonSubmission($input: SaveOffseasonSubmissionInput!) {
+  mutation SaveOffseasonSubmission($input: SaveOffseasonSubmissionMutationInput!) {
     saveOffseasonSubmission(input: $input) { submission { version status } errors }
   }
 `;
