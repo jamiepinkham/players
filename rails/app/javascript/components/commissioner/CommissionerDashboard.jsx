@@ -38,6 +38,7 @@ import TradesTab from "./TradesTab";
 import TeamsTab from "./TeamsTab";
 import UsersTab from "./UsersTab";
 import SeasonsTab from "./SeasonsTab";
+import OffseasonsTab from "./OffseasonsTab";
 
 const CommissionerDashboard = () => {
   const navigate = useNavigate();
@@ -297,6 +298,7 @@ const CommissionerDashboard = () => {
 
   const menuItems = [
     { id: 'overview', label: '📅 Seasons' },
+    { id: 'offseason', label: 'Offseason' },
     { id: 'teams', label: '🏢 Teams' },
     { id: 'users', label: '👤 Users' },
     { id: 'trades', label: '🤝 Trades' },
@@ -356,6 +358,8 @@ const CommissionerDashboard = () => {
               setNotification={setNotification}
             />
           )}
+
+          {activeSection === 'offseason' && <OffseasonsTab />}
 
           {activeSection === 'teams' && (
             <TeamsTab setNotification={setNotification} />

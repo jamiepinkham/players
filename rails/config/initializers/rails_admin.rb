@@ -312,5 +312,7 @@ RailsAdmin.config do |config|
 
   config.excluded_models << JwtDenylist
   config.excluded_models << ContractTrade
+  # Checklist writes must use the versioned workflow, not generic CRUD.
+  config.excluded_models += [Offseason, OffseasonOption, OffseasonSubmission, OffseasonAction]
 
 end

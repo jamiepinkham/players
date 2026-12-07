@@ -9,6 +9,7 @@ import PrivateRoute from "./auth/PrivateRoute";
 import AdminRoute from "./commissioner/AdminRoute";
 import TeamsList from "./teams/TeamsList";
 import Profile from "./user/Profile";
+import OffseasonChecklist from "./offseason/OffseasonChecklist";
 import Bidding from "./bidding/Bidding";
 import PlaceBid from "./bidding/PlaceBid";
 import SessionLogin from "./auth/SessionLogin";
@@ -235,6 +236,7 @@ export default function App(props) {
             <Route path="/player/:id" element={<PrivateRoute><PlayerDetailPage /></PrivateRoute>} />
             <Route path="/teams" element={<PrivateRoute><TeamsList /></PrivateRoute>} />
             <Route path="/team/:id" element={<PrivateRoute><TeamComponent /></PrivateRoute>} />
+            <Route path="/offseason" element={<PrivateRoute><OffseasonChecklist /></PrivateRoute>} />
             <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
             <Route path="/bidding" element={<PrivateRoute><Bidding /></PrivateRoute>} />
             <Route path="/bidding/:playerId/place-bid" element={<PrivateRoute><PlaceBid /></PrivateRoute>} />

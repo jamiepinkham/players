@@ -1,0 +1,58 @@
+name: Offseason checklist tests
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "rails/**"
+      - ".github/workflows/offseason-tests.yml"
+  pull_request:
+    paths:
+      - "rails/**"
+      - ".github/workflows/offseason-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checklist:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: players_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: rails
+    env:
+      RAILS_ENV: test
+      DATABASE_HOST: localhost
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: players_test
+      STATS_API_MOCK: "true"
+      BUNDLE_GEMFILE: ${{ github.workspace }}/rails/Gemfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3.7"
+          bundler-cache: true
+          working-directory: rails
+      - name: Load schema and verify offseason migration is reversible
+        run: |
+          bundle exec rails db:schema:load
+          bundle exec rails db:migrate:down VERSION=20261208000000
+          bundle exec rails db:migrate:up VERSION=20261208000000
+      - name: Run checklist regression tests
+        run: bundle exec rails test test/services/offseason_checklist_test.rb

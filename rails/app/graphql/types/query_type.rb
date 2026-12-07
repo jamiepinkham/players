@@ -12,5 +12,6 @@ module Types
     field :trades, resolver: Queries::FetchTrades
     field :completed_trades, resolver: Queries::FetchCompletedTrades
     field :current_user, resolver: Queries::FetchCurrentUser
+    field :offseason_checklists, resolver: Queries::FetchOffseasonChecklists
   end
 end

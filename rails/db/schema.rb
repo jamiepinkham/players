@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -88,6 +88,63 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000000) do
     t.string "jti", null: false
     t.index ["exp"], name: "index_jwt_denylist_on_exp"
     t.index ["jti"], name: "index_jwt_denylist_on_jti"
+  end
+
+  create_table "offseason_actions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "offseason_option_id", null: false
+    t.bigint "offseason_submission_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["offseason_option_id"], name: "index_offseason_actions_on_offseason_option_id"
+    t.index ["offseason_submission_id", "offseason_option_id"], name: "index_offseason_actions_on_submission_option", unique: true
+    t.index ["offseason_submission_id"], name: "index_offseason_actions_on_offseason_submission_id"
+  end
+
+  create_table "offseason_options", force: :cascade do |t|
+    t.string "action_type", null: false
+    t.integer "contract_id", null: false
+    t.jsonb "contract_snapshot", null: false
+    t.datetime "created_at", null: false
+    t.bigint "offseason_id", null: false
+    t.integer "team_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["offseason_id", "contract_id", "action_type"], name: "index_offseason_options_on_contract_and_action", unique: true
+    t.index ["offseason_id"], name: "index_offseason_options_on_offseason_id"
+    t.index ["team_id"], name: "index_offseason_options_on_team_id"
+    t.check_constraint "action_type IN ('buyout', 'promote', 'renew', 'franchise', 'drop')", name: "offseason_options_valid_action"
+  end
+
+  create_table "offseason_submissions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "feedback", default: "", null: false
+    t.bigint "offseason_id", null: false
+    t.string "status", null: false
+    t.datetime "submitted_at"
+    t.integer "submitted_by_id"
+    t.integer "team_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "version", null: false
+    t.index ["offseason_id", "team_id", "version"], name: "index_offseason_submissions_on_team_version", unique: true
+    t.index ["offseason_id"], name: "index_offseason_submissions_on_offseason_id"
+    t.index ["submitted_by_id"], name: "index_offseason_submissions_on_submitted_by_id"
+    t.index ["team_id"], name: "index_offseason_submissions_on_team_id"
+    t.check_constraint "version > 0", name: "offseason_submissions_positive_version"
+    t.check_constraint "(status = 'draft' AND submitted_at IS NULL) OR (status = 'submitted' AND submitted_at IS NOT NULL)", name: "offseason_submissions_valid_status"
+  end
+
+  create_table "offseasons", force: :cascade do |t|
+    t.datetime "closes_at", null: false
+    t.datetime "created_at", null: false
+    t.integer "incoming_season_id", null: false
+    t.datetime "opens_at", null: false
+    t.integer "outgoing_season_id", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "updated_at", null: false
+    t.index ["incoming_season_id"], name: "index_offseasons_on_incoming_season_id", unique: true
+    t.index ["outgoing_season_id"], name: "index_offseasons_on_outgoing_season_id", unique: true
+    t.check_constraint "outgoing_season_id <> incoming_season_id", name: "offseasons_distinct_seasons"
+    t.check_constraint "status IN ('draft', 'open', 'closed')", name: "offseasons_valid_status"
+    t.check_constraint "opens_at < closes_at", name: "offseasons_valid_window"
   end
 
   create_table "players", id: :serial, force: :cascade do |t|
@@ -180,6 +237,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_21_000000) do
   add_foreign_key "contracts", "players"
   add_foreign_key "contracts", "teams"
   add_foreign_key "free_agency_periods", "seasons"
+  add_foreign_key "offseason_actions", "offseason_options"
+  add_foreign_key "offseason_actions", "offseason_submissions"
+  add_foreign_key "offseason_options", "offseasons"
+  add_foreign_key "offseason_options", "teams"
+  add_foreign_key "offseason_submissions", "offseasons"
+  add_foreign_key "offseason_submissions", "teams"
+  add_foreign_key "offseason_submissions", "users", column: "submitted_by_id", on_delete: :nullify
+  add_foreign_key "offseasons", "seasons", column: "incoming_season_id"
+  add_foreign_key "offseasons", "seasons", column: "outgoing_season_id"
   add_foreign_key "team_emails", "teams"
   add_foreign_key "users", "teams", on_delete: :nullify
 end

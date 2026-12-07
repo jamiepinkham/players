@@ -30,6 +30,15 @@ Rails.application.routes.draw do
   namespace :api do
     get 'player_images/:bbrefid', to: 'player_images#show'
 
+    # Offseason checklist administration
+    get 'commissioner/offseasons', to: 'offseasons#index'
+    post 'commissioner/offseasons', to: 'offseasons#create'
+    get 'commissioner/offseasons/contracts', to: 'offseasons#contracts'
+    get 'commissioner/offseasons/:id', to: 'offseasons#show'
+    post 'commissioner/offseasons/:id/options', to: 'offseasons#add_option'
+    delete 'commissioner/offseasons/:id/options/:option_id', to: 'offseasons#remove_option'
+    patch 'commissioner/offseasons/:id/status', to: 'offseasons#transition'
+
     # Commissioner Dashboard API
     get 'commissioner', to: 'commissioner_dashboard#index'
     get 'commissioner/seasons', to: 'commissioner_dashboard#all_seasons'

@@ -251,6 +251,9 @@ const HamburgerNav = ({
                 />
               </Box>
 
+              {auth.teamId && <Box pad="small" background={currentPath === "/offseason" ? { color: "white", opacity: 0.2 } : undefined} round="xsmall">
+                <Anchor icon={<List />} color="white" label="Offseason" onClick={() => handleNavClick("offseason")} />
+              </Box>}
               <Box
                 pad="small"
                 background={currentPath === "/profile" ? { color: "white", opacity: 0.2 } : undefined}
