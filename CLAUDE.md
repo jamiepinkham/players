@@ -43,7 +43,7 @@ This is a fantasy baseball league management application for the **Billy Martin 
 
 ### Stats System
 - **Development**: Mock stats (automatic, no external service needed)
-- **Production/Staging**: Real MLB stats via `bmpl-stats` microservice
+- **Production/Staging**: Real MLB stats via [`bmpl-stats` microservice](https://github.com/jamiepinkham/players-stats)
   - Fetches from MLB Stats API
   - Three-tier caching: Redis → PostgreSQL → MLB API
   - First request triggers async fetch (~5-10s), subsequent requests instant
