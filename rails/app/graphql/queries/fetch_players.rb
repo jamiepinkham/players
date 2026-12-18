@@ -1,15 +1,12 @@
 module Queries
     class FetchPlayers < Queries::BaseQuery
-        type Types::PaginatedPlayersType, null: false
+        type Types::PlayersListType, null: false
         argument :position, String, required: true
-        argument :page, Integer, required: false, default_value: 1
-        # Omit per_page (or pass null) to return every matching player on a single page.
-        argument :per_page, Integer, required: false, default_value: nil
         argument :search, String, required: false
         argument :sort_by, String, required: false
         argument :sort_direction, String, required: false, default_value: "desc"
 
-        def resolve(position:, page:, per_page:, search: nil, sort_by: nil, sort_direction: "desc")
+        def resolve(position:, search: nil, sort_by: nil, sort_direction: "desc")
             # Base query for free agents
             players_query = Player.where(is_free_agent: true)
                 .lookup_by_position(position)
@@ -68,30 +65,13 @@ module Queries
 
             total_count = players.length
 
-            if per_page.nil? || per_page <= 0
-                # No pagination: return every matching player on one page
-                page = 1
-                per_page = total_count
-                total_pages = total_count.zero? ? 0 : 1
-                paginated_players = players
-            else
-                total_pages = (total_count.to_f / per_page).ceil
-                offset = (page - 1) * per_page
-                paginated_players = players[offset, per_page] || []
-            end
-
             # Load the leading bids for the returned players in one query, so that
             # each player's contractMinimums doesn't run its own bid lookup.
-            prefetch_leading_bids(paginated_players)
+            prefetch_leading_bids(players)
 
             {
-                players: paginated_players,
-                total_count: total_count,
-                total_pages: total_pages,
-                current_page: page,
-                per_page: per_page,
-                has_next_page: page < total_pages,
-                has_previous_page: page > 1
+                players: players,
+                total_count: total_count
             }
         end
 

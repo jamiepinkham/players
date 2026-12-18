@@ -5,19 +5,14 @@ require 'test_helper'
 # shared lookups give the same contract minimums as working each one out alone.
 class FetchPlayersQueryTest < ActiveSupport::TestCase
   QUERY = <<~GRAPHQL
-    query($position: String!, $page: Int, $perPage: Int) {
-      players(position: $position, page: $page, perPage: $perPage) {
+    query($position: String!) {
+      players(position: $position) {
         players {
           id
           name
           contractMinimums { amount duration season { id } }
         }
         totalCount
-        totalPages
-        currentPage
-        perPage
-        hasNextPage
-        hasPreviousPage
       }
     }
   GRAPHQL
@@ -57,29 +52,13 @@ class FetchPlayersQueryTest < ActiveSupport::TestCase
     result.dig('data', 'players')
   end
 
-  test 'returns every free agent at the position when perPage is omitted' do
+  test 'returns every free agent at the position' do
     data = run_query('position' => 'RP')
 
     assert_equal 30, data['players'].length
     assert_equal 30, data['totalCount']
-    assert_equal 1, data['totalPages']
-    assert_equal 1, data['currentPage']
-    assert_equal 30, data['perPage']
-    assert_equal false, data['hasNextPage']
-    assert_equal false, data['hasPreviousPage']
     assert_not_includes data['players'].map { |p| p['name'] }, 'Signed Reliever'
     assert_not_includes data['players'].map { |p| p['name'] }, 'Some Shortstop'
-  end
-
-  test 'still paginates when perPage is given' do
-    data = run_query('position' => 'RP', 'page' => 2, 'perPage' => 25)
-
-    assert_equal 5, data['players'].length
-    assert_equal 30, data['totalCount']
-    assert_equal 2, data['totalPages']
-    assert_equal 2, data['currentPage']
-    assert_equal false, data['hasNextPage']
-    assert_equal true, data['hasPreviousPage']
   end
 
   test 'returns an empty list when no players match' do
@@ -87,7 +66,6 @@ class FetchPlayersQueryTest < ActiveSupport::TestCase
 
     assert_equal [], data['players']
     assert_equal 0, data['totalCount']
-    assert_equal 0, data['totalPages']
   end
 
   test 'contract minimums match the per-player calculation' do
