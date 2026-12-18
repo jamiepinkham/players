@@ -3,7 +3,8 @@ module Queries
         type Types::PaginatedPlayersType, null: false
         argument :position, String, required: true
         argument :page, Integer, required: false, default_value: 1
-        argument :per_page, Integer, required: false, default_value: 25
+        # Omit per_page (or pass null) to return every matching player on a single page.
+        argument :per_page, Integer, required: false, default_value: nil
         argument :search, String, required: false
         argument :sort_by, String, required: false
         argument :sort_direction, String, required: false, default_value: "desc"
@@ -32,6 +33,9 @@ module Queries
                     # Fetch stats for all players (uses cache, fast)
                     players_with_stats = players.map do |player|
                         stats_hash = StatsClient.fetch(player.bbrefid, target_year)
+                        # Keep the result so each player's stats field can reuse it
+                        # instead of calling the stats API a second time.
+                        stats_prefetch[[player.bbrefid, target_year]] = stats_hash
                         stat_value = stats_hash[sort_by]
 
                         # Convert to numeric for sorting, handle missing/nil values
@@ -62,11 +66,23 @@ module Queries
                 players.reverse! if sort_direction.downcase == "desc"
             end
 
-            # Calculate pagination metadata
             total_count = players.length
-            total_pages = (total_count.to_f / per_page).ceil
-            offset = (page - 1) * per_page
-            paginated_players = players[offset, per_page] || []
+
+            if per_page.nil? || per_page <= 0
+                # No pagination: return every matching player on one page
+                page = 1
+                per_page = total_count
+                total_pages = total_count.zero? ? 0 : 1
+                paginated_players = players
+            else
+                total_pages = (total_count.to_f / per_page).ceil
+                offset = (page - 1) * per_page
+                paginated_players = players[offset, per_page] || []
+            end
+
+            # Load the leading bids for the returned players in one query, so that
+            # each player's contractMinimums doesn't run its own bid lookup.
+            prefetch_leading_bids(paginated_players)
 
             {
                 players: paginated_players,
@@ -77,6 +93,27 @@ module Queries
                 has_next_page: page < total_pages,
                 has_previous_page: page > 1
             }
+        end
+
+        private
+
+        def stats_prefetch
+            context[:stats_prefetch] ||= {}
+        end
+
+        def prefetch_leading_bids(players)
+            fa_period = Season.current&.active_free_agency_period
+            return unless fa_period
+
+            leading_bids = fa_period.bids
+                .where(is_leading: true, player_id: players.map(&:id))
+                .includes(:first_season, :last_season)
+                .group_by(&:player_id)
+
+            prefetched = (context[:leading_bids_prefetch] ||= {})
+            players.each do |player|
+                prefetched[player.id] = leading_bids[player.id]&.max_by(&:total_amount)
+            end
         end
     end
 

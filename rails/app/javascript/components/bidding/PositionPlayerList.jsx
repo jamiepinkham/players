@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Button, DataTable, Spinner, Box, TextInput, Select, Text, Pagination } from "grommet";
+import { Button, DataTable, Spinner, Box, TextInput, Select, Text } from "grommet";
 import { Search, FormClose, User, Ascend, Descend } from "grommet-icons";
 
 import { useQuery } from "graphql-hooks";
@@ -8,8 +8,8 @@ import PositionPlayerStatsTable from "./PositionPlayerStatsTable";
 import EmptyState from "../common/EmptyState";
 
 const POSITION_PLAYER_LIST_QUERY = `
-  query PositionPlayerListQuery($position: String!, $teamId: ID!, $page: Int!, $perPage: Int!, $search: String, $sortBy: String, $sortDirection: String) {
-    players(position: $position, page: $page, perPage: $perPage, search: $search, sortBy: $sortBy, sortDirection: $sortDirection) {
+  query PositionPlayerListQuery($position: String!, $teamId: ID!, $search: String, $sortBy: String, $sortDirection: String) {
+    players(position: $position, search: $search, sortBy: $sortBy, sortDirection: $sortDirection) {
         players {
             id
             name
@@ -29,8 +29,6 @@ const POSITION_PLAYER_LIST_QUERY = `
             }
         }
         totalCount
-        totalPages
-        currentPage
     }
     currentSeason {
       activeFreeAgencyPeriod {
@@ -65,8 +63,6 @@ const POSITION_PLAYER_LIST_QUERY = `
 
 export default function PositionPlayerList({ position, onPlayerSelected, teamId }) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 25;
 
   const defaultSortStat = position === "SP" || position === "RP" ? "IP" : "PA";
   const [sortBy, setSortBy] = useState(defaultSortStat);
@@ -89,13 +85,7 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
   useEffect(() => {
     const newDefaultSort = position === "SP" || position === "RP" ? "IP" : "PA";
     setSortBy(newDefaultSort);
-    setCurrentPage(1);
   }, [position]);
-
-  // Reset to page 1 when search or sort changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, sortBy, sortDirection]);
 
   const { data = { players: null }, refetch: refetchPlayers } = useQuery(
     POSITION_PLAYER_LIST_QUERY,
@@ -103,8 +93,6 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
       variables: {
         position,
         teamId,
-        page: currentPage,
-        perPage: itemsPerPage,
         search: searchTerm || null,
         sortBy: sortBy,
         sortDirection: sortDirection,
@@ -126,7 +114,6 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
   // Extract data with fallbacks for loading state
   const players = data.players?.players || [];
   const totalCount = data.players?.totalCount || 0;
-  const totalPages = data.players?.totalPages || 0;
   const isLoading = !data.players;
 
   // Get all active bids (for displaying) and merge with players
@@ -140,10 +127,6 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
     bids: allActiveBids.filter(bid => bid.player.id === player.id),
     hasMyTeamBid: myTeamBidPlayerIds.has(player.id)
   }));
-
-  // Calculate display range
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, totalCount);
 
   return (
     <Box gap="small">
@@ -198,16 +181,8 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
         <>
           <Box direction="row" justify="between" align="center" pad={{ vertical: 'small' }}>
             <Text size="small" color="dark-4">
-              Showing {startIndex + 1}-{endIndex} of {totalCount} players
+              Showing all {totalCount} {totalCount === 1 ? "player" : "players"}
             </Text>
-            {totalPages > 1 && (
-              <Pagination
-                numberItems={totalCount}
-                page={currentPage}
-                step={itemsPerPage}
-                onChange={({ page }) => setCurrentPage(page)}
-              />
-            )}
           </Box>
           <PositionPlayerStatsTable
             players={playersWithBids}

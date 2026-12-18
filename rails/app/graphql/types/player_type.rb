@@ -44,14 +44,33 @@ module Types
     end
 
     def contract_minimums
-      max_seasons = Season.current.active_free_agency_period.max_contract_length
-      current_season = Season.current
-      fa_period = current_season.active_free_agency_period
+      # The season, free agency period and season range are the same for every
+      # player in a request, so look them up once and share them across players.
+      setup = context[:contract_minimums_setup] ||= begin
+        current_season = Season.current
+        fa_period = current_season.active_free_agency_period
+        {
+          current_season: current_season,
+          fa_period: fa_period,
+          last_seasons: current_season.first(fa_period.max_contract_length)
+        }
+      end
 
-      current_season.first(max_seasons).each_with_index.map do |last_season, i|
+      # Use the leading bid loaded up front by the players query when there is one
+      prefetched_bids = context[:leading_bids_prefetch]
+      leading_bid = if prefetched_bids&.key?(object.id)
+        prefetched_bids[object.id]
+      else
+        :lookup
+      end
+
+      setup[:last_seasons].each_with_index.map do |last_season, i|
         {
           season: last_season,
-          amount: fa_period.minimum_bid_for_player_and_season_range(object.id, current_season, last_season),
+          amount: setup[:fa_period].minimum_bid_for_player_and_season_range(
+            object.id, setup[:current_season], last_season,
+            season_count: i + 1, leading_bid: leading_bid
+          ),
           duration: i + 1
         }
       end
@@ -68,8 +87,10 @@ module Types
       stat_year = year || Season.current&.target_stat_year
       return [] unless stat_year
 
-      # Fetch stats from Stats API microservice
-      stats_hash = StatsClient.fetch(object.bbrefid, stat_year)
+      # Reuse stats already fetched earlier in this request (the players query
+      # fetches them to sort), otherwise ask the Stats API microservice
+      stats_hash = context[:stats_prefetch]&.[]([object.bbrefid, stat_year])
+      stats_hash = StatsClient.fetch(object.bbrefid, stat_year) if stats_hash.blank?
       return [] if stats_hash.blank?
 
       # Convert hash to array of { title:, value: } objects
