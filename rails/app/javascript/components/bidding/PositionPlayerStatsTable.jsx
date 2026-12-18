@@ -37,13 +37,20 @@ export default function PositionPlayerStatsTable({
       </Box>
     );
 
-    const statsContent = position === "SP" || position === "RP" ? (
+    const statsContent = position === "RP" ? (
       <>
         <StatValue label="IP" value={stats.IP} />
         <StatValue label="ERA" value={stats.ERA} />
         <StatValue label="W" value={stats.W} />
         <StatValue label="L" value={stats.L} />
         <StatValue label="SV" value={stats.SV} />
+      </>
+    ) : position === "SP" ? (
+      <>
+        <StatValue label="IP" value={stats.IP} />
+        <StatValue label="ERA" value={stats.ERA} />
+        <StatValue label="W" value={stats.W} />
+        <StatValue label="L" value={stats.L} />
       </>
     ) : (
       <>

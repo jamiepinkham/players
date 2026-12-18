@@ -90,8 +90,10 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
   const [sortDirection, setSortDirection] = useState("desc");
 
   // Define sortable stats based on position
-  const sortableStats = position === "SP" || position === "RP"
+  const sortableStats = position === "RP"
     ? ["IP", "ERA", "W", "L", "SV"]
+    : position === "SP"
+    ? ["IP", "ERA", "W", "L"]
     : ["PA", "HR", "R", "RBI", "BA", "OPS"];
 
   const formatPlayerStats = (player) => {

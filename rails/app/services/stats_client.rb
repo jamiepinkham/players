@@ -149,12 +149,14 @@ class StatsClient
       seed = bbrefid.sum + year
       rng = Random.new(seed)
 
-      # Return both batting and pitching stats for flexibility
-      # Actual player eligibility is determined by PA > 0 or IP > 0
+      # Return both batting and pitching stats for flexibility.
+      # Keys match the real stats API (MLB Stats API conventions).
       {
         # Batting stats
+        'G' => rng.rand(80..160).to_s,
         'PA' => rng.rand(300..650).to_s,
         'AB' => rng.rand(250..600).to_s,
+        'R' => rng.rand(40..110).to_s,
         'H' => rng.rand(50..180).to_s,
         '2B' => rng.rand(15..45).to_s,
         '3B' => rng.rand(0..8).to_s,
@@ -163,23 +165,20 @@ class StatsClient
         'SB' => rng.rand(0..30).to_s,
         'BB' => rng.rand(30..100).to_s,
         'SO' => rng.rand(80..180).to_s,
-        'AVG' => format('%.3f', rng.rand(0.220..0.320)),
+        'BA' => format('%.3f', rng.rand(0.220..0.320)),
         'OBP' => format('%.3f', rng.rand(0.280..0.400)),
         'SLG' => format('%.3f', rng.rand(0.350..0.550)),
         'OPS' => format('%.3f', rng.rand(0.680..0.950)),
-        'WAR' => format('%.1f', rng.rand(0.5..6.5)),
 
-        # Pitching stats (for pitchers)
+        # Pitching stats
         'W' => rng.rand(5..18).to_s,
         'L' => rng.rand(3..12).to_s,
         'ERA' => format('%.2f', rng.rand(2.50..4.50)),
-        'G' => rng.rand(25..65).to_s,
         'GS' => rng.rand(20..33).to_s,
+        'SV' => rng.rand(0..40).to_s,
         'IP' => format('%.1f', rng.rand(120.0..210.0)),
-        'SO_pitching' => rng.rand(100..250).to_s,
-        'BB_pitching' => rng.rand(25..70).to_s,
-        'WHIP' => format('%.2f', rng.rand(1.05..1.45)),
-        'WAR_pitching' => format('%.1f', rng.rand(1.0..7.0))
+        'ER' => rng.rand(20..80).to_s,
+        'WHIP' => format('%.2f', rng.rand(1.05..1.45))
       }
     end
   end
