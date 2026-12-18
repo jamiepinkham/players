@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button, DataTable, Spinner, Box, TextInput, Select, Text } from "grommet";
 import { Search, FormClose, User, Ascend, Descend } from "grommet-icons";
 
@@ -61,8 +61,29 @@ const POSITION_PLAYER_LIST_QUERY = `
   }
 `;
 
+// The whole list loads at once, but drawing hundreds of rows in one go is slow,
+// so rows are drawn in batches as the user scrolls toward the end of the list.
+const INITIAL_ROWS = 50;
+const ROWS_PER_BATCH = 50;
+
 export default function PositionPlayerList({ position, onPlayerSelected, teamId }) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_ROWS);
+  const [nearEndOfList, setNearEndOfList] = useState(false);
+  // A plain element after the list (always rendered, so it never changes) and
+  // one observer that reports whether it's within 1000px of the screen
+  const endOfListRef = useRef(null);
+  const observerRef = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setNearEndOfList(entry.isIntersecting),
+      { rootMargin: "1000px 0px" }
+    );
+    observer.observe(endOfListRef.current);
+    observerRef.current = observer;
+    return () => observer.disconnect();
+  }, []);
 
   const defaultSortStat = position === "SP" || position === "RP" ? "IP" : "PA";
   const [sortBy, setSortBy] = useState(defaultSortStat);
@@ -86,6 +107,11 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
     const newDefaultSort = position === "SP" || position === "RP" ? "IP" : "PA";
     setSortBy(newDefaultSort);
   }, [position]);
+
+  // Start again from the top of the list when the search or sort changes
+  useEffect(() => {
+    setVisibleCount(INITIAL_ROWS);
+  }, [position, searchTerm, sortBy, sortDirection]);
 
   const { data = { players: null }, refetch: refetchPlayers } = useQuery(
     POSITION_PLAYER_LIST_QUERY,
@@ -127,6 +153,28 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
     bids: allActiveBids.filter(bid => bid.player.id === player.id),
     hasMyTeamBid: myTeamBidPlayerIds.has(player.id)
   }));
+
+  const visiblePlayers = playersWithBids.slice(0, visibleCount);
+  const hasMoreRows = visibleCount < playersWithBids.length;
+
+  // Draw the next batch when the end of the list is near the screen
+  useEffect(() => {
+    if (nearEndOfList && hasMoreRows) {
+      setNearEndOfList(false);
+      setVisibleCount((count) => count + ROWS_PER_BATCH);
+    }
+  }, [nearEndOfList, hasMoreRows]);
+
+  // After the list grows (or new results arrive), check the end of the list again:
+  // observing afresh always reports its current position once
+  useEffect(() => {
+    const observer = observerRef.current;
+    const marker = endOfListRef.current;
+    if (observer && marker) {
+      observer.unobserve(marker);
+      observer.observe(marker);
+    }
+  }, [visibleCount, playersWithBids.length]);
 
   return (
     <Box gap="small">
@@ -185,15 +233,21 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
             </Text>
           </Box>
           <PositionPlayerStatsTable
-            players={playersWithBids}
+            players={visiblePlayers}
             position={position}
             onPlayerSelected={onPlayerSelected}
             showContractAccordion={true}
             includeBidLink={true}
             teamId={teamId}
           />
+          {hasMoreRows && (
+            <Box align="center" pad="small">
+              <Spinner size="small" />
+            </Box>
+          )}
         </>
       )}
+      <div ref={endOfListRef} />
     </Box>
   );
 }
