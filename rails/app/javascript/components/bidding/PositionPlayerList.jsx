@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Button, DataTable, Spinner, Box, TextInput, Select, Text } from "grommet";
 import { Search, FormClose, User, Ascend, Descend } from "grommet-icons";
 
@@ -64,7 +64,7 @@ const POSITION_PLAYER_LIST_QUERY = `
 // The whole list loads at once, but drawing hundreds of rows in one go is slow,
 // so rows are drawn in batches as the user scrolls toward the end of the list.
 const INITIAL_ROWS = 50;
-const ROWS_PER_BATCH = 50;
+const ROWS_PER_BATCH = 25;
 
 export default function PositionPlayerList({ position, onPlayerSelected, teamId }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -140,23 +140,28 @@ export default function PositionPlayerList({ position, onPlayerSelected, teamId 
   }, [refetchPlayers]);
 
   // Extract data with fallbacks for loading state
-  const players = data.players?.players || [];
   const totalCount = data.players?.totalCount || 0;
   const isLoading = !data.players;
 
-  // Get all active bids (for displaying) and merge with players
-  const allActiveBids = data?.currentSeason?.activeFreeAgencyPeriod?.allBids || [];
-  const myTeamBidPlayerIds = new Set(
-    (data?.currentSeason?.activeFreeAgencyPeriod?.myTeamBids || []).map(bid => bid.player.id)
+  // Get all active bids (for displaying) and merge with players. Built once per
+  // response, so each player object keeps the same identity between renders and
+  // rows already on screen don't redraw when the next batch is added.
+  const playersWithBids = useMemo(() => {
+    const allActiveBids = data?.currentSeason?.activeFreeAgencyPeriod?.allBids || [];
+    const myTeamBidPlayerIds = new Set(
+      (data?.currentSeason?.activeFreeAgencyPeriod?.myTeamBids || []).map(bid => bid.player.id)
+    );
+    return (data.players?.players || []).map(player => ({
+      ...player,
+      bids: allActiveBids.filter(bid => bid.player.id === player.id),
+      hasMyTeamBid: myTeamBidPlayerIds.has(player.id)
+    }));
+  }, [data]);
+
+  const visiblePlayers = useMemo(
+    () => playersWithBids.slice(0, visibleCount),
+    [playersWithBids, visibleCount]
   );
-
-  const playersWithBids = players.map(player => ({
-    ...player,
-    bids: allActiveBids.filter(bid => bid.player.id === player.id),
-    hasMyTeamBid: myTeamBidPlayerIds.has(player.id)
-  }));
-
-  const visiblePlayers = playersWithBids.slice(0, visibleCount);
   const hasMoreRows = visibleCount < playersWithBids.length;
 
   // Draw the next batch when the end of the list is near the screen
