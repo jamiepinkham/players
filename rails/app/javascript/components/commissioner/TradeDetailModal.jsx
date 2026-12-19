@@ -72,19 +72,23 @@ const TradeDetailModal = ({ trade, onClose, onReject, isRejecting }) => {
             </Box>
 
             {fromContracts.length > 0 ? (
-              <Box gap="xsmall">
+              <Box>
                 {fromContracts.map((contract, idx) => (
                   <Box
                     key={contract.id}
-                    background={idx % 2 === 0 ? "white" : "light-1"}
-                    pad="small"
-                    round="xsmall"
+                    direction="row"
+                    justify="between"
+                    align="center"
+                    pad={{ vertical: "xsmall" }}
+                    border={idx < fromContracts.length - 1 ? { side: "bottom", color: "light-4" } : undefined}
                   >
-                    <Text weight="bold">{contract.player}</Text>
-                    <Text size="small" color="dark-6">
-                      {contract.positions?.join(", ")}
+                    <Text size="small">
+                      <Text size="small" weight="bold">{contract.player}</Text>
+                      {contract.positions?.length > 0 && (
+                        <Text size="small" color="dark-6"> ({contract.positions.join(", ")})</Text>
+                      )}
                     </Text>
-                    <Box direction="row" justify="between" margin={{ top: "xsmall" }}>
+                    <Box align="end" flex={false}>
                       <Text size="small">
                         <CurrencyFormat
                           value={contract.amount}
@@ -94,7 +98,7 @@ const TradeDetailModal = ({ trade, onClose, onReject, isRejecting }) => {
                         />
                       </Text>
                       {contract.lastSeason && (
-                        <Text size="small" color="dark-6">
+                        <Text size="xsmall" color="dark-6">
                           through {contract.lastSeason}
                         </Text>
                       )}
@@ -161,19 +165,23 @@ const TradeDetailModal = ({ trade, onClose, onReject, isRejecting }) => {
             </Box>
 
             {toContracts.length > 0 ? (
-              <Box gap="xsmall">
+              <Box>
                 {toContracts.map((contract, idx) => (
                   <Box
                     key={contract.id}
-                    background={idx % 2 === 0 ? "white" : "light-1"}
-                    pad="small"
-                    round="xsmall"
+                    direction="row"
+                    justify="between"
+                    align="center"
+                    pad={{ vertical: "xsmall" }}
+                    border={idx < toContracts.length - 1 ? { side: "bottom", color: "light-4" } : undefined}
                   >
-                    <Text weight="bold">{contract.player}</Text>
-                    <Text size="small" color="dark-6">
-                      {contract.positions?.join(", ")}
+                    <Text size="small">
+                      <Text size="small" weight="bold">{contract.player}</Text>
+                      {contract.positions?.length > 0 && (
+                        <Text size="small" color="dark-6"> ({contract.positions.join(", ")})</Text>
+                      )}
                     </Text>
-                    <Box direction="row" justify="between" margin={{ top: "xsmall" }}>
+                    <Box align="end" flex={false}>
                       <Text size="small">
                         <CurrencyFormat
                           value={contract.amount}
@@ -183,7 +191,7 @@ const TradeDetailModal = ({ trade, onClose, onReject, isRejecting }) => {
                         />
                       </Text>
                       {contract.lastSeason && (
-                        <Text size="small" color="dark-6">
+                        <Text size="xsmall" color="dark-6">
                           through {contract.lastSeason}
                         </Text>
                       )}
