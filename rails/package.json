@@ -43,6 +43,7 @@
   },
   "scripts": {
     "build": "esbuild app/javascript/application.jsx --bundle --sourcemap --outdir=app/assets/builds --loader:.js=jsx --loader:.jsx=jsx --loader:.woff2=file --loader:.woff=file --loader:.ttf=file --loader:.eot=file --loader:.svg=file --loader:.jpg=file",
+    "build:prod": "esbuild app/javascript/application.jsx --bundle --sourcemap --minify --define:process.env.NODE_ENV=\\\"production\\\" --outdir=app/assets/builds --loader:.js=jsx --loader:.jsx=jsx --loader:.woff2=file --loader:.woff=file --loader:.ttf=file --loader:.eot=file --loader:.svg=file --loader:.jpg=file",
     "build:css": "sass app/assets/stylesheets/application.scss app/assets/builds/application.css --no-source-map --load-path=node_modules",
     "watch": "esbuild app/javascript/application.jsx --bundle --sourcemap --outdir=app/assets/builds --loader:.js=jsx --loader:.jsx=jsx --loader:.woff2=file --loader:.woff=file --loader:.ttf=file --loader:.eot=file --loader:.svg=file --loader:.jpg=file --watch=forever",
     "watch:css": "sass app/assets/stylesheets/application.scss app/assets/builds/application.css --load-path=node_modules --watch"
