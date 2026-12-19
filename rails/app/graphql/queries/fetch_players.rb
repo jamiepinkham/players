@@ -1,14 +1,12 @@
 module Queries
     class FetchPlayers < Queries::BaseQuery
-        type Types::PaginatedPlayersType, null: false
+        type Types::PlayersListType, null: false
         argument :position, String, required: true
-        argument :page, Integer, required: false, default_value: 1
-        argument :per_page, Integer, required: false, default_value: 25
         argument :search, String, required: false
         argument :sort_by, String, required: false
         argument :sort_direction, String, required: false, default_value: "desc"
 
-        def resolve(position:, page:, per_page:, search: nil, sort_by: nil, sort_direction: "desc")
+        def resolve(position:, search: nil, sort_by: nil, sort_direction: "desc")
             # Base query for free agents
             players_query = Player.where(is_free_agent: true)
                 .lookup_by_position(position)
@@ -32,6 +30,9 @@ module Queries
                     # Fetch stats for all players (uses cache, fast)
                     players_with_stats = players.map do |player|
                         stats_hash = StatsClient.fetch(player.bbrefid, target_year)
+                        # Keep the result so each player's stats field can reuse it
+                        # instead of calling the stats API a second time.
+                        stats_prefetch[[player.bbrefid, target_year]] = stats_hash
                         stat_value = stats_hash[sort_by]
 
                         # Convert to numeric for sorting, handle missing/nil values
@@ -62,21 +63,37 @@ module Queries
                 players.reverse! if sort_direction.downcase == "desc"
             end
 
-            # Calculate pagination metadata
             total_count = players.length
-            total_pages = (total_count.to_f / per_page).ceil
-            offset = (page - 1) * per_page
-            paginated_players = players[offset, per_page] || []
+
+            # Load the leading bids for the returned players in one query, so that
+            # each player's contractMinimums doesn't run its own bid lookup.
+            prefetch_leading_bids(players)
 
             {
-                players: paginated_players,
-                total_count: total_count,
-                total_pages: total_pages,
-                current_page: page,
-                per_page: per_page,
-                has_next_page: page < total_pages,
-                has_previous_page: page > 1
+                players: players,
+                total_count: total_count
             }
+        end
+
+        private
+
+        def stats_prefetch
+            context[:stats_prefetch] ||= {}
+        end
+
+        def prefetch_leading_bids(players)
+            fa_period = Season.current&.active_free_agency_period
+            return unless fa_period
+
+            leading_bids = fa_period.bids
+                .where(is_leading: true, player_id: players.map(&:id))
+                .includes(:first_season, :last_season)
+                .group_by(&:player_id)
+
+            prefetched = (context[:leading_bids_prefetch] ||= {})
+            players.each do |player|
+                prefetched[player.id] = leading_bids[player.id]&.max_by(&:total_amount)
+            end
         end
     end
 

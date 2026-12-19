@@ -145,14 +145,22 @@ class FreeAgencyPeriod < ApplicationRecord
     end
   end
 
-  def minimum_bid_for_player_and_season_range(player_id, first_season, last_season)
-    season_count = first_season.count_seasons_to(last_season)
+  # Callers showing many players at once can pass values they already loaded:
+  #   season_count: - number of seasons from first_season to last_season (inclusive)
+  #   leading_bid:  - this player's leading bid in this period, or nil if none
+  # When omitted, both are looked up here as before.
+  def minimum_bid_for_player_and_season_range(player_id, first_season, last_season, season_count: nil, leading_bid: :lookup)
+    season_count ||= first_season.count_seasons_to(last_season)
 
     # Load all leading bids for this player (typically 0-1 records)
     # max_by with total_amount calculation is unavoidable here since total_amount
     # is computed (annual_amount * contract_length), but scope is limited to one player
-    leading_active_bid = bids.where(is_leading: true, player_id: player_id).max_by(&:total_amount)
-    minimum_contract_amount = minimum_contract_amount_for_season_range(first_season, last_season)
+    leading_active_bid = if leading_bid == :lookup
+      bids.where(is_leading: true, player_id: player_id).max_by(&:total_amount)
+    else
+      leading_bid
+    end
+    minimum_contract_amount = minimum_contract_amount_for_years(season_count)
 
     if leading_active_bid
       minimum_leading_bid_total_amount = leading_active_bid.total_amount * 1.2

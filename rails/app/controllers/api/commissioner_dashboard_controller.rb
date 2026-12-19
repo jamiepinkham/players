@@ -124,7 +124,7 @@ class Api::CommissionerDashboardController < ApplicationController
       {
         id: team.id,
         name: team.name,
-        budget: team.budget,
+        budget: team.budget.to_f,
         stadium: team.stadium,
         comment: team.comment,
         owner_username: team.user&.username,
@@ -438,7 +438,7 @@ class Api::CommissionerDashboardController < ApplicationController
           id: contract.id,
           team_name: contract.team.name,
           team_id: contract.team_id,
-          amount: contract.amount,
+          amount: contract.amount.to_f,
           first_season: contract.first_season&.name,
           first_season_id: contract.first_season_id,
           last_season: contract.last_season&.name,
@@ -669,11 +669,11 @@ class Api::CommissionerDashboardController < ApplicationController
         player_positions: bid.player.positions,
         team_name: team.name,
         team_id: team.id,
-        team_budget: team.budget,
-        team_available_cash: team.available_cash,
+        team_budget: team.budget.to_f,
+        team_available_cash: team.available_cash.to_f,
         team_current_bids: team_active_bid_count,
-        annual_amount: bid.annual_amount,
-        total_amount: bid.total_amount,
+        annual_amount: bid.annual_amount.to_f,
+        total_amount: bid.total_amount.to_f,
         contract_length: bid.contract_length,
         first_season: bid.first_season&.name,
         last_season: bid.last_season&.name,
@@ -750,7 +750,7 @@ class Api::CommissionerDashboardController < ApplicationController
           team_name: contract.team&.name,
           player_id: contract.player_id,
           player_name: contract.player&.name,
-          amount: contract.amount,
+          amount: contract.amount.to_f,
           first_season_id: contract.first_season_id,
           first_season_name: contract.first_season&.name,
           last_season_id: contract.last_season_id,
@@ -989,7 +989,7 @@ class Api::CommissionerDashboardController < ApplicationController
         {
           team: team.name,
           contracts: contracts.map { |c| contract_summary(c) },
-          total_salary: contracts.sum(&:amount)
+          total_salary: contracts.sum(&:amount).to_f
         }
       end
   end
@@ -1001,7 +1001,7 @@ class Api::CommissionerDashboardController < ApplicationController
       playerId: contract.player.id,
       bbrefid: contract.player.bbrefid,
       positions: contract.player.positions,
-      amount: contract.amount,
+      amount: contract.amount.to_f,
       team: contract.team.name,
       lastSeason: contract.last_season&.name
     }
@@ -1049,7 +1049,7 @@ class Api::CommissionerDashboardController < ApplicationController
           id: contract.id,
           team_name: contract.team.name,
           team_id: contract.team_id,
-          amount: contract.amount,
+          amount: contract.amount.to_f,
           first_season: contract.first_season&.name,
           first_season_id: contract.first_season_id,
           last_season: contract.last_season&.name,
